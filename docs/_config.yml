@@ -24,7 +24,7 @@ navigation:                # accepts {file, title, url, icon, sidebaricon}
   - {title: "Samples", url: "/#samples"}
   - {title: "Emulator", url: "/#emulator"}
   - {title: "Documentation", url: "/#go-further"}
-  - {title: "Sponsor", url: "https://github.com/sponsors/ThomasGorisse"}
+  - {title: "Sponsor", url: "https://opencollective.com/sceneview"}
   - {title: "Javadoc", url: "/javadoc/index.html"}
 
 #external:

@@ -1,26 +1,6 @@
-### :zap: **NEWS - 11/07/2020** :zap:
-SceneformMaintained is now part of the SceneView Open Community.
-
-Everyone interested can participate in improvements or make feature queries.
-
-**Come talk with us on the [Discord channel](https://discord.gg/ZuakSUPM) (Please don't use it for issues, go to the GitHub Issues section instead)**
-
-**Mail us [sceneview@gorisse.com](mailto:sceneview@gorisse.com) (Please don't use it for issues, go to the GitHub Issues section instead)**
-### 
-### :zap: :zap:
-
----
-
----
-
-### :zap: **NEWS - 11/01/2020** :zap:
-We are currently releasing the successor of Sceneform Maintained which is has greats improvements and latest ARCore features: DepthHit, InstantPlacement,...
-
-More infos: [SceneView for Android](https://sceneview.github.io/sceneform-android/sceneview)
-
-If you want to help us, see what it looks like or be an early user, you can [participate here](https://github.com/sponsors/ThomasGorisse/sponsorships?sponsor=ThomasGorisse&tier_id=107219&preview=false) for early access.
-### 
-### :zap: :zap:
+> **Sceneform 1.24.0 supports 16 KB page sizes.** From February 1, 2027, Google Play blocks updates of apps targeting Android 15+ that ship native libraries aligned for 4 KB pages ([Android guide](https://developer.android.com/guide/practices/page-sizes)). This is a maintenance release: Sceneform gets no new features. For new projects, use [SceneView](https://github.com/sceneview/sceneview) (Jetpack Compose, ARCore, Filament).
+>
+> Questions: [Discord](https://discord.gg/UbNDDBTNqb) · Bugs: [GitHub Issues](https://github.com/sceneview/sceneform-android/issues)
 
 ---
 
@@ -56,7 +36,7 @@ This repository is a fork of [Sceneform](https://github.com/google-ar/sceneform-
 *app/build.gradle*
 ```gradle
 dependencies {
-     implementation("com.gorisse.thomas.sceneform:sceneform:1.23.0")
+     implementation("com.gorisse.thomas.sceneform:sceneform:1.24.0")
 }
 ```
 [**more...**](https://sceneview.github.io/sceneform-android/dependencies)
