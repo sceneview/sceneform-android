@@ -94,6 +94,13 @@ To upgrade from 1.23:
   `filamentAsset.animator` is now `filamentAsset.instance.animator`, and
   `createAssetFromBinary`/`createAssetFromJson` are now `createAsset`.
 
+Shipping a Sceneform app and short on time before February 1, 2027? The SceneView maintainers
+do this upgrade, or a move to [SceneView](https://github.com/sceneview/sceneview) 4.x, as paid work:
+a fixed-price [migration diagnostic](https://opencollective.com/sceneview/contribute/migration-audit-2-x-to-4-x-108798?utm_source=sceneform-android&utm_medium=readme)
+first, then a fixed-price migration delivered as a pull request
+([details](https://sceneview.dev/teams.html?utm_source=sceneform-android&utm_medium=readme)).
+Sceneform and help on issues stay free.
+
 The Filament and ARCore upgrade builds on the work of
 [Robert Gregat](https://github.com/RGregat/sceneform-android), whose commits are kept in this
 repository's history.
