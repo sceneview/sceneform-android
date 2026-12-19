@@ -20,3 +20,5 @@ project(':sample-depth').projectDir = new File(rootDir, 'samples/depth')
 project(':sample-environment-lights').projectDir = new File(rootDir, 'samples/environment-lights')
 project(':sample-image-texture').projectDir = new File('samples/image-texture')
 project(':sample-video-texture').projectDir = new File('samples/video-texture')
+include ':sample-field-check'
+project(':sample-field-check').projectDir = new File('samples/field-check')

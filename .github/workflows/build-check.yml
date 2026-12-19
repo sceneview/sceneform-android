@@ -1,29 +1,81 @@
 name: Build Check
 
+# Field check branch only (never merged): renders with the candidate library on 16 KB pages, and
+# opens an app-created AR session with the published and the candidate library. Our own code only.
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
   workflow_dispatch:
+
+permissions: {}
 
 jobs:
   build:
-    name: Debug build
+    name: Build the check app
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
-
-      - name: Build library
-        run: ./gradlew assembleDebug --stacktrace
+      - run: ./gradlew :sample-field-check:assembleDebug --console=plain
+      - run: |
+          mkdir apks
+          cp samples/field-check/build/outputs/apk/published/debug/*.apk apks/published.apk
+          cp samples/field-check/build/outputs/apk/candidate/debug/*.apk apks/candidate.apk
+          for a in apks/*.apk; do "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/zipalign" -c -P 16 4 "$a" && echo "$a: aligned on 16 KB"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: apks
+          retention-days: 3
+  render:
+    name: Render on 16 KB pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/field-16kb
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apks
+      - run: bash tools/field-16kb/render-check.sh "system-images;android-35;google_apis_ps16k;x86_64" swiftshader_indirect out RenderActivity=apks/candidate.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-16kb
+          path: out
+          retention-days: 7
+  ar:
+    name: AR session made by the app
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/field-16kb
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apks
+      - run: bash tools/field-16kb/render-check.sh "system-images;android-30;google_apis;x86_64" guest out ArActivity=apks/published.apk ArActivity=apks/candidate.apk RenderActivity=apks/candidate.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ar-session
+          path: out
+          retention-days: 7
