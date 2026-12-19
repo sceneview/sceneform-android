@@ -177,13 +177,15 @@ def edit_google_dep(p, s):
         if depth:                       # inside the closure of a dependency that was just removed
             depth += line.count("{") - line.count("}")
             continue
-        code = line.split("//")[0]
+        code = re.split(r"(?<!:)//", line)[0]
+        bare = re.sub(r"\"[^\"\n]*\"|'[^'\n]*'", "", line)  # "META-INF/*" does not open a comment
+        bare = bare.split("//")[0]
         was = comment
-        if "/*" in code and "*/" not in code.split("/*", 1)[1]:
+        if "/*" in bare and "*/" not in bare.split("/*", 1)[1]:
             comment = True
-        elif "*/" in code:
+        elif "*/" in bare:
             comment = False
-        if not was and "/*" not in code and re.search(r"com\.google\.ar\.sceneform", code):
+        if not was and "/*" not in bare and re.search(r"com\.google\.ar\.sceneform", code):
             if re.search(r"plugin", code):
                 continue
             if re.search(r"(implementation|api|compile)\b", code):
