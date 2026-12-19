@@ -79,11 +79,13 @@ compiles no native code of its own; 1.24.0 moves to Filament 1.72.1 and ARCore 1
 64-bit native libraries are 16 KB aligned, and recompiles every material for that Filament
 version.
 
-To upgrade from 1.23:
+#### Upgrade from this library (1.18 to 1.23)
+
 - Bump the dependency to `1.24.0`.
-- `compileSdk 34` or newer (1.23 needed 31). The AndroidX libraries Sceneform uses declare 34.
+- `compileSdk 34` or newer and Android Gradle Plugin 8.1.1 or newer. The AndroidX libraries
+  Sceneform uses declare both.
 - Build with JDK 17, and set Java and Kotlin targets to 17 (Filament 1.72.1 ships Java 17
-  bytecode). AGP 8 already requires JDK 17.
+  bytecode).
 - Kotlin 1.9 or newer if your app uses Kotlin (Sceneform and Filament carry Kotlin 2.0
   metadata).
 - `minSdk 24`, unchanged.
@@ -93,6 +95,47 @@ To upgrade from 1.23:
   `UbershaderProvider` (Sceneform keeps a deprecated `Filament.uberShaderLoader`),
   `filamentAsset.animator` is now `filamentAsset.instance.animator`, and
   `createAssetFromBinary`/`createAssetFromJson` are now `createAsset`.
+
+#### Upgrade from Google's Sceneform (`com.google.ar.sceneform`, 1.15 to 1.17.1)
+
+The packages keep their names, so your imports stay. Use `1.24.1` or newer: `1.24.0` misses
+calls that most of these apps make, such as `RenderableSource`, `setupSession` and
+`getPlaneDiscoveryController`.
+
+- Remove every `com.google.ar.sceneform:*` and `com.google.ar.sceneform.ux:*` dependency
+  (`core`, `sceneform-ux`, `animation`, `assets`, `rendering`...), and add
+  `com.gorisse.thomas.sceneform:sceneform`. Both libraries together fail with duplicate classes.
+- Remove the Sceneform Gradle plugin: the `com.google.ar.sceneform:plugin` classpath, the
+  `apply plugin: 'com.google.ar.sceneform.plugin'` line and the `sceneform.asset(...)` blocks.
+- Convert `.sfb` and `.sfa` models to `.glb`, from the original `.obj`, `.fbx` or `.gltf` file.
+  Sceneform does not read `.sfb` files anymore.
+- Follow the list above for `compileSdk`, the Android Gradle Plugin, the JDK and Kotlin.
+- Not available: `SkeletonNode`, `LightProbe`, `Scene.getSunlight()` and `ModelAnimator` with
+  `AnimationData`. Use `renderableInstance.animate(true).start()` to play the animations of a
+  glTF model.
+- `Node.getParent()` returns a `NodeParent`. Use `getParentNode()` to get a `Node`.
+
+#### Check the APK you ship
+
+Aligned libraries are half of the requirement: they must also be aligned inside the APK and the
+app bundle.
+
+- Android Gradle Plugin 8.5.1 or newer does it by default.
+- With an older version, compress the native libraries instead:
+  ```gradle
+  android {
+      packagingOptions {
+          jniLibs {
+              useLegacyPackaging true
+          }
+      }
+  }
+  ```
+- Check every other native library of your app (ML Kit, TensorFlow Lite, OpenCV...): one
+  library at 4 KB is enough for Google Play to refuse the update. In Android Studio, use
+  **Build > Analyze APK** and read the **Alignment** column, or run
+  `zipalign -v -c -P 16 4 app.apk` and Google's
+  [`check_elf_alignment.sh`](https://developer.android.com/guide/practices/page-sizes#elf-alignment).
 
 Shipping a Sceneform app and short on time before February 1, 2027? The SceneView maintainers
 do this upgrade, or a move to [SceneView](https://github.com/sceneview/sceneview) 4.x, as paid work:

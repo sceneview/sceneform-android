@@ -393,7 +393,7 @@ public abstract class Renderable {
         }
 
         public B setSource(Context context, Uri sourceUri, boolean enableCaching) {
-            return null;
+            return setRemoteSourceHelper(context, sourceUri, enableCaching);
         }
 
         public B setSource(Context context, int resource) {

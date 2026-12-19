@@ -258,6 +258,18 @@ public class ArSceneView extends SceneView {
             cameraStream.checkIfDepthIsEnabled(session, config);
         }
 
+        // Read the kind of light estimate that the session produces. The values of the other kind
+        // are all zero, which renders the models black.
+        Config.LightEstimationMode sessionLightMode = config.getLightEstimationMode();
+        Config.LightEstimationMode viewLightMode = ArSceneViewKt.getLightEstimationConfig(this).getMode();
+        if (sessionLightMode != Config.LightEstimationMode.DISABLED
+                && viewLightMode != Config.LightEstimationMode.DISABLED
+                && sessionLightMode != viewLightMode) {
+            ArSceneViewKt.setLightEstimationConfig(this,
+                    sessionLightMode == Config.LightEstimationMode.AMBIENT_INTENSITY
+                            ? LightEstimationConfig.AMBIENT_INTENSITY : new LightEstimationConfig());
+        }
+
         if (getPlaneRenderer() != null) {
             // Disable the rendering of detected planes if no PlaneFindingMode
             getPlaneRenderer().setEnabled(config.getPlaneFindingMode() != Config.PlaneFindingMode.DISABLED);
