@@ -67,6 +67,13 @@ public class RenderActivity extends AppCompatActivity {
         text.setBackgroundColor(0xFFFFFFFF);
         ViewRenderable.builder().setView(this, text).build()
                 .whenComplete((r, e) -> place("view", r, e, 0.45f, -0.6f, 1f));
+        // Andy from Google's samples (Apache 2.0), compiled to .sfb by their plugin, converted back by tools/sfb2glb.py.
+        ModelRenderable.builder()
+                .setSource(this, RenderableSource.builder()
+                        .setSource(this, Uri.parse("models/andy_from_sfb.glb"), RenderableSource.SourceType.GLB)
+                        .build())
+                .build()
+                .whenComplete((r, e) -> place("converted_sfb", r, e, 0f, -0.1f, 2f));
         // A real .sfb file, which comes with the library.
         ModelRenderable.builder()
                 .setSource(this, getResources().getIdentifier("sceneform_default_light_probe", "raw", getPackageName()))
