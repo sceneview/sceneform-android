@@ -10,7 +10,7 @@ mkdir -p "$OUT" "$ANDROID_AVD_HOME"; sudo chmod 666 /dev/kvm
 (cd "$ANDROID_HOME/emulator" && nohup ./emulator -avd check -no-window -gpu "$GPU" -camera-back virtualscene -camera-front emulated -no-snapshot -noaudio -no-boot-anim -memory 6144 > "$OUT/emulator.log" 2>&1 &)
 timeout 480 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "emulator did not boot"; tail -20 "$OUT/emulator.log"; exit 1; }
 echo "emulator api=$(adb shell getprop ro.build.version.sdk | tr -d '\r') page_size=$(adb shell getconf PAGE_SIZE | tr -d '\r')"
-curl -fsSL --retry 3 -o /tmp/arcore.apk https://github.com/google-ar/arcore-android-sdk/releases/download/v1.58.0/Google_Play_Services_for_AR_1.58.0_x86_for_emulator.apk && adb install -r -g /tmp/arcore.apk
+curl -fsSL --retry 3 -o /tmp/arcore.apk https://github.com/google-ar/arcore-android-sdk/releases/download/1.58.0/Google_Play_Services_for_AR_1.58.0_x86_for_emulator.apk && adb install -r -g /tmp/arcore.apk
 for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
 adb shell input keyevent 82
 for pair in "$@"; do
