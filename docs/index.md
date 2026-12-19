@@ -1,4 +1,4 @@
-> **Sceneform 1.24.0 supports 16 KB page sizes.** From February 1, 2027, Google Play blocks updates of apps targeting Android 15+ that ship native libraries aligned for 4 KB pages ([Android guide](https://developer.android.com/guide/practices/page-sizes)). This is a maintenance release: Sceneform gets no new features. For new projects, use [SceneView](https://github.com/sceneview/sceneview) (Jetpack Compose, ARCore, Filament).
+> **Sceneform 1.24 supports 16 KB page sizes.** From February 1, 2027, Google Play blocks updates of apps targeting Android 15+ that ship native libraries aligned for 4 KB pages ([Android guide](https://developer.android.com/guide/practices/page-sizes)). This is a maintenance release: Sceneform gets no new features. For new projects, use [SceneView](https://github.com/sceneview/sceneview) (Jetpack Compose, ARCore, Filament).
 >
 > Questions: [Discord](https://discord.gg/UbNDDBTNqb) · Bugs: [GitHub Issues](https://github.com/sceneview/sceneform-android/issues)
 
@@ -36,7 +36,7 @@ This repository is a fork of [Sceneform](https://github.com/google-ar/sceneform-
 *app/build.gradle*
 ```gradle
 dependencies {
-     implementation("com.gorisse.thomas.sceneform:sceneform:1.24.0")
+     implementation("com.gorisse.thomas.sceneform:sceneform:1.24.1")
 }
 ```
 [**more...**](https://sceneview.github.io/sceneform-android/dependencies)

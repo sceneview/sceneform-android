@@ -5,17 +5,18 @@ Sceneform Maintained SDK for Android
 ====================================
 ---
 > [!IMPORTANT]
-> **1.24.0 supports 16 KB page sizes.** From February 1, 2027, Google Play blocks updates of apps
+> **1.24 supports 16 KB page sizes.** From February 1, 2027, Google Play blocks updates of apps
 > targeting Android 15+ that ship native libraries aligned for 4 KB pages
 > ([Android guide](https://developer.android.com/guide/practices/page-sizes)). Sceneform 1.23 and older
-> bundle such libraries (Filament 1.21, ARCore 1.31). 1.24.0 ships Filament 1.72.1 and ARCore 1.57.0,
+> bundle such libraries (Filament 1.21, ARCore 1.31). 1.24 ships Filament 1.72.1 and ARCore 1.57.0,
 > both 16 KB aligned, and keeps minSdk 24:
 >
 > ```gradle
-> implementation("com.gorisse.thomas.sceneform:sceneform:1.24.0")
+> implementation("com.gorisse.thomas.sceneform:sceneform:1.24.1")
 > ```
 >
-> See [1.24.0: 16 KB page sizes](#1240-16-kb-page-sizes) for what an app needs to upgrade.
+> See [1.24.0: 16 KB page sizes](#1240-16-kb-page-sizes) for what an app needs to upgrade, from this
+> library or from Google's `com.google.ar.sceneform`.
 >
 > This is a maintenance release. Sceneform gets no new features; for new projects, use
 > [SceneView](https://github.com/sceneview/sceneview) (Jetpack Compose, ARCore, Filament).
@@ -67,7 +68,7 @@ This repository was originaly a fork of [Sceneform](https://github.com/google-ar
 *app/build.gradle*
 ```gradle
 dependencies {
-     implementation "com.gorisse.thomas.sceneform:sceneform:1.24.0"
+     implementation "com.gorisse.thomas.sceneform:sceneform:1.24.1"
 }
 ```
 [**more...**](https://sceneview.github.io/sceneform-android/dependencies)
@@ -81,7 +82,7 @@ version.
 
 #### Upgrade from this library (1.18 to 1.23)
 
-- Bump the dependency to `1.24.0`.
+- Bump the dependency to `1.24.1`.
 - `compileSdk 34` or newer and Android Gradle Plugin 8.1.1 or newer. The AndroidX libraries
   Sceneform uses declare both.
 - Build with JDK 17, and set Java and Kotlin targets to 17 (Filament 1.72.1 ships Java 17
