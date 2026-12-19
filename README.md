@@ -112,6 +112,7 @@ calls that most of these apps make, such as `RenderableSource`, `setupSession` a
   reads the `.sfb` file itself: `python3 sfb2glb.py model.sfb` writes `model.glb`, without the
   animations.
   Then change the file names in your code. A model in `res/raw` keeps its name: `R.raw.model`.
+- `minSdk 24` or newer. Google's libraries accepted 14.
 - Follow the list above for `compileSdk`, the Android Gradle Plugin, the JDK and Kotlin.
 - Not available: `SkeletonNode`, `LightProbe`, `Scene.getSunlight()` and `ModelAnimator` with
   `AnimationData`. Use `renderableInstance.animate(true).start()` to play the animations of a
