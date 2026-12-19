@@ -605,6 +605,11 @@ public class ArSceneView extends SceneView {
         cameraStream = new CameraStream(cameraTextureId, renderer);
     }
 
+    /** Kotlin needs the getter for <code>cameraStreamRenderPriority = priority</code> to compile. */
+    public int getCameraStreamRenderPriority() {
+        return this.cameraStream.getRenderPriority();
+    }
+
     public void setCameraStreamRenderPriority(@IntRange(from = 0L, to = 7L) int priority) {
         this.cameraStream.setRenderPriority(priority);
     }
