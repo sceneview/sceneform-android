@@ -55,4 +55,6 @@ PY
 }
 try before "$BEFORE"
 try after "$AFTER"
+LEGACY=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("apk_legacy") or "-")' "$OUT/report.json")
+[ "$LEGACY" = "-" ] || try legacy "$LEGACY"
 adb emu kill > /dev/null 2>&1; exit 0

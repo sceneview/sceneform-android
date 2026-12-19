@@ -275,7 +275,7 @@ def agp87(root):
 
 
 def legacy_packaging(p, s):
-    if not p.endswith((".gradle", ".gradle.kts")) or "com.android.application" not in s or not re.search(r"(?m)^android\s*\{", s):
+    if not p.endswith((".gradle", ".gradle.kts")) or not ("com.android.application" in s or "applicationId" in s) or not re.search(r"(?m)^android\s*\{", s):
         return s
     eq = "useLegacyPackaging = true"
     return re.sub(r"(?m)^android\s*\{", "android {\n    packagingOptions {\n        jniLibs {\n            " + eq + "\n        }\n    }", s, count=1)
@@ -375,6 +375,9 @@ def prepare(root):
         os.chmod(gw, 0o755)
     for p in gradle_files(root):
         s = read(p)
+        if p.endswith("gradle.properties") and "org.gradle.java.home" in s:
+            write(p, re.sub(r"(?m)^\s*org\.gradle\.java\.home.*$", "", s))
+            notes.append("removed the authors' own org.gradle.java.home")
         d = os.path.dirname(p)
         if re.search(r"com\.google\.gms\.google-services|google-services['\"]?\)|libs\.plugins\.[\w.]*(?:google|gms)[\w.]*services", s) and "com.android.application" + "" in s or \
            (re.search(r"google[.\-]?(?:gms[.\-]?)?(?:google[.\-]?)?services", s) and re.search(r"applicationId", s)):
@@ -586,6 +589,13 @@ def main():
                 rep["edits"]["S2"] = subst(root, bump_sdk(34)) + subst(root, java17) + subst(root, kotlin19)
                 cand = stage(build(root, "S5", mods, True, bundle=True))
             if cand["rc"] == 0 and not ok16(cand) and "S3" not in rep["edits"]:
+                # The other way that the guide gives: keep the plugin, compress the libraries.
+                kept = {p: read(p) for p in gradle_files(root)}
+                rep["edits"]["S6L"] = subst(root, legacy_packaging)
+                leg = stage(build(root, "S6L", mods, True, bundle=True))
+                rep["legacy_ok"], rep["apk_legacy"] = ok16(leg), leg["kept"][0] if leg.get("kept") else None
+                for p, text in kept.items():
+                    write(p, text)
                 rep["edits"]["S3"] = agp87(root) or subst(root, legacy_packaging)
                 cand = stage(build(root, "S6", mods, True, bundle=True))
             rep["candidate_ok"] = ok16(cand)
