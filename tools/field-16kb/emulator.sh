@@ -5,7 +5,8 @@ OUT="$1"; API="${FIELD_API:-35}"
 export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-read -r BEFORE AFTER < <(python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r.get("apk_before") or "-", r.get("apk_after") or "-")' "$OUT/report.json")
+# The published version when the advice built, the candidate otherwise.
+read -r BEFORE AFTER < <(python3 -I -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r.get("apk_before") or "-", r.get("apk_after") or r.get("apk_candidate") or "-")' "$OUT/report.json")
 [ "$AFTER" = "-" ] && [ "$BEFORE" = "-" ] && { echo "no APK to start"; exit 0; }
 sudo chmod 666 /dev/kvm
 IMG="system-images;android-$API;google_apis_ps16k;x86_64"

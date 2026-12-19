@@ -475,6 +475,29 @@ def files_all(root):
             yield os.path.join(d, f)
 
 
+def candidate(branch):
+    """Builds the proposed library version from its branch into ~/.m2, in this job."""
+    d, log = f"{WORK}/lib", f"{OUT}/library.log"
+    rc = run(["git", "clone", "-q", "--depth", "1", "--filter=blob:none", "--sparse", "-b", branch, "https://github.com/sceneview/sceneform-android.git", d], "/", log)
+    rc = rc or run(["git", "sparse-checkout", "set", "--no-cone", "/*", "!/docs/", "!/samples/*/src/main/assets/", "!/samples/*/assets-sources/"], d, log)
+    if rc:
+        return None
+    env = dict(os.environ, JAVA_HOME=os.environ.get("JAVA_HOME_17_X64", ""))
+    rc = run(["./gradlew", ":core:publishToMavenLocal", ":ux:publishToMavenLocal", ":sceneform:publishToMavenLocal", "--console=plain"], d, log, env)
+    v = re.search(r"VERSION_NAME=(\S+)", read(f"{d}/gradle.properties"))
+    return v.group(1) if rc == 0 and v else None
+
+
+def use_candidate(new):
+    def f(p, s):
+        s = re.sub(rf"({GROUPS}:[\w\-]+:){re.escape(VERSION)}", rf"\g<1>{new}", s)
+        s = re.sub(rf"(({GROUPS})[^\n]*version\s*=\s*\"){re.escape(VERSION)}\"", rf'\g<1>{new}"', s)
+        if p.endswith((".gradle", ".gradle.kts")):
+            s = re.sub(r"repositories\s*\{", lambda m: m.group(0) + "\n        mavenLocal()", s)
+        return s
+    return f
+
+
 def ok16(r):
     return r["rc"] == 0 and r.get("apk") and all(a["ok"] and a["n64"] for a in r["apk"]) and (not r.get("aab") or r["aab"]["ok"])
 
@@ -551,13 +574,29 @@ def main():
     if cur["rc"] == 0 and not ok16(cur):
         rep["edits"]["S3"] = agp87(root) or subst(root, legacy_packaging)
         cur = stage(build(root, "S3", mods, True, bundle=True))
+    released = cur
+    branch = ev["inputs"].get("candidate") or ""
+    if branch:
+        v = candidate(branch)
+        say(f"candidate library: {v or 'did not build'}")
+        if v:
+            rep["edits"]["S4"] = subst(root, use_candidate(v))
+            cand = stage(build(root, "S4", mods, True, bundle=True))
+            if cand["rc"] and "S2" not in rep["edits"] and set(cand["errors"]) - {"javac-errors", "kotlin-errors", "sceneform-source-errors"}:
+                rep["edits"]["S2"] = subst(root, bump_sdk(34)) + subst(root, java17) + subst(root, kotlin19)
+                cand = stage(build(root, "S5", mods, True, bundle=True))
+            if cand["rc"] == 0 and not ok16(cand) and "S3" not in rep["edits"]:
+                rep["edits"]["S3"] = agp87(root) or subst(root, legacy_packaging)
+                cand = stage(build(root, "S6", mods, True, bundle=True))
+            rep["candidate_ok"] = ok16(cand)
+            rep["apk_candidate"] = cand["kept"][0] if cand.get("kept") else None
     run(["git", "diff", "HEAD", "--", "*.gradle", "*.kts", "*.toml", "*.properties", "*.xml", "*.java", "*.kt"], src, f"{OUT}/advice.diff")
     run(["bash", "-c", "grep -rhoE 'import com\\.google\\.ar\\.sceneform[A-Za-z0-9_.*]*' --include=*.java --include=*.kt . | sort | uniq -c | sort -rn"], root, f"{OUT}/imports.txt")
     rep["final_ok"] = ok16(cur)
     rep["apk_before"] = next((s["kept"][0] for s in rep["stages"] if s["stage"].startswith("S0") and s.get("kept")), None)
     rep["apk_after"] = cur["kept"][0] if cur.get("kept") else None
     json.dump(rep, open(f"{OUT}/report.json", "w"), indent=1)
-    say(f"RESULT app {app['k']}: baseline={'ok' if rep['apk_before'] else 'broken'} advice={'16KB OK at ' + cur['stage'] if rep['final_ok'] else 'NOT OK'}")
+    say(f"RESULT app {app['k']}: baseline={'ok' if rep['apk_before'] else 'broken'} advice={'16KB OK at ' + cur['stage'] if rep['final_ok'] else 'NOT OK'} candidate={rep.get('candidate_ok')}")
 
 
 if __name__ == "__main__":
