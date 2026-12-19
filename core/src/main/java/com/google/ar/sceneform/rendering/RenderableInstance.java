@@ -150,14 +150,37 @@ public class RenderableInstance implements AnimatableModel {
                 throw new IllegalStateException("Failed to load gltf");
             }
 
+            com.google.android.filament.Box box = createdAsset.getBoundingBox();
+            float[] halfExtent = box.getHalfExtent();
+            float[] center = box.getCenter();
+
+            // A RenderableSource can ask for a scale and another origin. The bounding box is only
+            // known here, so the child entity that carries both is created or updated now.
+            float scale = renderableData.getTransformScale();
+            renderableData.setTransformOffset(renderableData.getRecenterOffset(center, halfExtent));
+            cachedRelativeTransform = null;
+            cachedRelativeTransformInverse = null;
+            Matrix relativeTransform = getRelativeTransform();
+            if (relativeTransform != null) {
+                if (childEntity == 0) {
+                    childEntity = createFilamentChildEntity(
+                            EngineInstance.getEngine(), entity, relativeTransform);
+                } else {
+                    TransformManager childTransformManager =
+                            EngineInstance.getEngine().getTransformManager();
+                    childTransformManager.setTransform(
+                            childTransformManager.getInstance(childEntity), relativeTransform.data);
+                }
+            }
+
             if (renderable.collisionShape == null) {
-                com.google.android.filament.Box box = createdAsset.getBoundingBox();
-                float[] halfExtent = box.getHalfExtent();
-                float[] center = box.getCenter();
                 renderable.collisionShape =
                         new Box(
-                                new Vector3(halfExtent[0], halfExtent[1], halfExtent[2]).scaled(2.0f),
-                                new Vector3(center[0], center[1], center[2]));
+                                new Vector3(halfExtent[0], halfExtent[1], halfExtent[2])
+                                        .scaled(2.0f * scale),
+                                Vector3.add(
+                                        new Vector3(center[0], center[1], center[2]).scaled(scale),
+                                        renderableData.getTransformOffset()));
             }
 
             Function<String, Uri> urlResolver = renderableData.urlResolver;

@@ -11,6 +11,7 @@ import android.os.Build;
 import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -59,7 +60,9 @@ import com.gorisse.thomas.sceneform.ArSceneViewKt;
 import com.gorisse.thomas.sceneform.light.LightEstimationConfig;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The AR fragment brings in the required view layout and controllers for common AR features.
@@ -75,6 +78,7 @@ public abstract class BaseArFragment extends Fragment
     private boolean sessionInitializationFailed = false;
     private ArSceneView arSceneView;
     private InstructionsController instructionsController;
+    private final PlaneDiscoveryController planeDiscoveryController = new PlaneDiscoveryController(this);
     private TransformationSystem transformationSystem;
     private GestureDetector gestureDetector;
     private FrameLayout frameLayout;
@@ -85,6 +89,8 @@ public abstract class BaseArFragment extends Fragment
     private final OnWindowFocusChangeListener onFocusListener =
             (hasFocus -> onWindowFocusChanged(hasFocus));
     private boolean isAugmentedImageDatabaseEnabled = true;
+    @Nullable
+    private OnSessionInitializationListener onSessionInitializationListener;
     @Nullable
     private OnSessionConfigurationListener onSessionConfigurationListener;
     @Nullable
@@ -109,6 +115,28 @@ public abstract class BaseArFragment extends Fragment
      */
     public InstructionsController getInstructionsController() {
         return instructionsController;
+    }
+
+    /**
+     * Gets the plane discovery controller, as in Google Sceneform 1.15 to 1.17.1.
+     *
+     * @deprecated Use {@link #getInstructionsController()}.
+     */
+    @Deprecated
+    public PlaneDiscoveryController getPlaneDiscoveryController() {
+        return planeDiscoveryController;
+    }
+
+    /**
+     * Registers a callback to be invoked when the ARCore Session is created, as in Google Sceneform
+     * 1.15 to 1.17.1.
+     *
+     * @deprecated Use {@link #setOnSessionConfigurationListener(OnSessionConfigurationListener)}.
+     */
+    @Deprecated
+    public void setOnSessionInitializationListener(
+            @Nullable OnSessionInitializationListener onSessionInitializationListener) {
+        this.onSessionInitializationListener = onSessionInitializationListener;
     }
 
     /**
@@ -188,7 +216,8 @@ public abstract class BaseArFragment extends Fragment
 
         // Setup the instructions view.
         instructionsController = new InstructionsController(inflater, frameLayout);
-        instructionsController.setEnabled(InstructionsController.TYPE_PLANE_DISCOVERY, true);
+        instructionsController.setEnabled(InstructionsController.TYPE_PLANE_DISCOVERY
+                , planeDiscoveryController.allowsInstructions());
 
         if (Build.VERSION.SDK_INT < VERSION_CODES.N) {
             // Enforce API level 24
@@ -466,6 +495,9 @@ public abstract class BaseArFragment extends Fragment
                 }
 
                 Session session = onCreateSession();
+                if (this.onSessionInitializationListener != null) {
+                    this.onSessionInitializationListener.onSessionInitialization(session);
+                }
                 Config config = onCreateSessionConfig(session);
                 if (this.onSessionConfigurationListener != null) {
                     this.onSessionConfigurationListener.onSessionConfiguration(session, config);
@@ -484,7 +516,7 @@ public abstract class BaseArFragment extends Fragment
                 sessionException.initCause(e);
             }
             sessionInitializationFailed = true;
-            onArUnavailableException(sessionException);
+            handleSessionException(sessionException);
 
         } else {
             requestDangerousPermissions();
@@ -502,13 +534,36 @@ public abstract class BaseArFragment extends Fragment
      */
     private Session onCreateSession() throws UnavailableSdkTooOldException, UnavailableDeviceNotCompatibleException,
             UnavailableArcoreNotInstalledException, UnavailableApkTooOldException {
-        return new Session(requireActivity());
+        Set<Session.Feature> features = getSessionFeatures();
+        return features == null || features.isEmpty()
+                ? new Session(requireActivity()) : new Session(requireActivity(), features);
+    }
+
+    /**
+     * Specifies additional features for creating the ARCore session, as in Google Sceneform 1.15 to
+     * 1.17.1. For example <code>EnumSet.of(Session.Feature.FRONT_CAMERA)</code>.
+     */
+    protected Set<Session.Feature> getSessionFeatures() {
+        return Collections.emptySet();
     }
 
     /**
      * Creates the session config applied to the specified session.
      */
     protected Config onCreateSessionConfig(Session session) {
+        Config config = getSessionConfiguration(session);
+        // A Config created by the app itself blocks on the camera image by default.
+        config.setUpdateMode(Config.UpdateMode.LATEST_CAMERA_IMAGE);
+        return config;
+    }
+
+    /**
+     * Creates the session config, as in Google Sceneform 1.15 to 1.17.1.
+     *
+     * <p>New code overrides {@link #onCreateSessionConfig(Session)} or uses
+     * {@link #setOnSessionConfigurationListener(OnSessionConfigurationListener)}.
+     */
+    protected Config getSessionConfiguration(Session session) {
         Config config = new Config(session);
         LightEstimationConfig lightEstimationConfig = getArSceneView() != null ?
                 ArSceneViewKt.getLightEstimationConfig(getArSceneView()) : null;
@@ -562,7 +617,8 @@ public abstract class BaseArFragment extends Fragment
         if (instructionsController != null) {
             // Planes
             instructionsController.setEnabled(InstructionsController.TYPE_PLANE_DISCOVERY
-                    , config.getPlaneFindingMode() != Config.PlaneFindingMode.DISABLED);
+                    , config.getPlaneFindingMode() != Config.PlaneFindingMode.DISABLED
+                            && planeDiscoveryController.allowsInstructions());
 
             // AugmentedImages
             AugmentedImageDatabase augmentedImageDatabase = config.getAugmentedImageDatabase();
@@ -611,7 +667,21 @@ public abstract class BaseArFragment extends Fragment
                         });
     }
 
-    protected abstract void onArUnavailableException(UnavailableException sessionException);
+    /**
+     * Called when the ARCore session can't be created.
+     */
+    protected void onArUnavailableException(UnavailableException sessionException) {
+        Log.e(TAG, "Failed to create the AR session", sessionException);
+    }
+
+    /**
+     * Called when the ARCore session can't be created, as in Google Sceneform 1.15 to 1.17.1.
+     *
+     * <p>New code overrides {@link #onArUnavailableException(UnavailableException)}.
+     */
+    protected void handleSessionException(UnavailableException sessionException) {
+        onArUnavailableException(sessionException);
+    }
 
     protected void onWindowFocusChanged(boolean hasFocus) {
         FragmentActivity activity = getActivity();
@@ -706,6 +776,23 @@ public abstract class BaseArFragment extends Fragment
                 }
             }
         }
+    }
+
+    /**
+     * Invoked when the ARCore Session is created, as in Google Sceneform 1.15 to 1.17.1.
+     *
+     * @deprecated Use {@link OnSessionConfigurationListener}.
+     */
+    @Deprecated
+    public interface OnSessionInitializationListener {
+        /**
+         * The callback will only be invoked once after a Session is created and before it is
+         * configured.
+         *
+         * @param session The ARCore Session.
+         * @see #setOnSessionInitializationListener(OnSessionInitializationListener)
+         */
+        void onSessionInitialization(Session session);
     }
 
     /**

@@ -217,6 +217,20 @@ public class Scene extends NodeParent {
     }
 
     /**
+     * Same as {@link #hitTest(MotionEvent, boolean)} on every node, selectable or not.
+     */
+    public HitTestResult hitTest(MotionEvent motionEvent) {
+        return hitTest(motionEvent, false);
+    }
+
+    /**
+     * Same as {@link #hitTest(Ray, boolean)} on every node, selectable or not.
+     */
+    public HitTestResult hitTest(Ray ray) {
+        return hitTest(ray, false);
+    }
+
+    /**
      * Tests to see if a ray is hitting any nodes within the scene and outputs a HitTestResult
      * containing the node closest to the ray origin that intersects with the ray.
      *

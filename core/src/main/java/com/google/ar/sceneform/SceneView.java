@@ -19,6 +19,7 @@ import com.google.android.filament.Entity;
 import com.google.android.filament.LightManager;
 import com.google.android.filament.View;
 import com.google.android.filament.utils.KTX1Loader;
+import com.google.ar.core.exceptions.CameraNotAvailableException;
 import com.google.ar.sceneform.rendering.Color;
 import com.google.ar.sceneform.rendering.EngineInstance;
 import com.google.ar.sceneform.rendering.Renderer;
@@ -196,7 +197,7 @@ public class SceneView extends SurfaceView implements Choreographer.FrameCallbac
      * <p>
      * Typically called from onResume().
      */
-    public void resume() throws Exception {
+    public void resume() throws CameraNotAvailableException {
         resumeScene();
     }
 

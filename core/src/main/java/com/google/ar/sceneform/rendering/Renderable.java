@@ -7,6 +7,7 @@ import androidx.annotation.IntRange;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.ar.sceneform.assets.RenderableSource;
 import com.google.ar.sceneform.collision.Box;
 import com.google.ar.sceneform.collision.CollisionShape;
 import com.google.ar.sceneform.common.TransformProvider;
@@ -64,12 +65,15 @@ public abstract class Renderable {
     @SuppressWarnings("initialization") // Suppress @UnderInitialization warning.
     protected Renderable(Renderable.Builder<? extends Renderable, ? extends Builder<?, ?>> builder) {
         Preconditions.checkNotNull(builder, "Parameter \"builder\" was null.");
-        if (builder.isFilamentAsset) {
+        if (builder.isFilamentGltf()) {
             renderableData = new RenderableInternalFilamentAssetData();
-        } else if (builder.isGltf) {
-            renderableData = createRenderableInternalGltfData();
         } else {
             renderableData = new RenderableInternalData();
+        }
+        if (renderableData instanceof RenderableInternalFilamentAssetData) {
+            renderableData.setTransformScale(builder.sourceScale);
+            ((RenderableInternalFilamentAssetData) renderableData).recenterMode =
+                    builder.sourceRecenterMode;
         }
         if (builder.definition != null) {
             updateFromDefinition(builder.definition);
@@ -327,10 +331,6 @@ public abstract class Renderable {
                         + ").");
     }
 
-    private IRenderableInternalData createRenderableInternalGltfData() {
-        return null;
-    }
-
     /**
      * Used to programmatically construct a {@link Renderable}. Builder data is stored, not copied. Be
      * careful when modifying the data before or between build calls.
@@ -354,17 +354,17 @@ public abstract class Renderable {
         private Callable<InputStream> inputStreamCreator = null;
         @Nullable
         private RenderableDefinition definition = null;
-        private boolean isGltf = false;
         private boolean isFilamentAsset = false;
         private boolean asyncLoadEnabled = false;
         @Nullable
         private LoadGltfListener loadGltfListener;
         @Nullable
         private Function<String, Uri> uriResolver = null;
-        @Nullable
-        private byte[] materialsBytes = null;
 
         private int animationFrameRate = DEFAULT_ANIMATION_FRAME_RATE;
+
+        private float sourceScale = 1.0f;
+        private RenderableSource.RecenterMode sourceRecenterMode = RenderableSource.RecenterMode.NONE;
 
         /**
          * Used to programmatically construct a {@link Renderable}.
@@ -374,6 +374,14 @@ public abstract class Renderable {
 
         public B setSource(Context context, Callable<InputStream> inputStreamCreator) {
             Preconditions.checkNotNull(inputStreamCreator);
+            if (inputStreamCreator instanceof RenderableSource) {
+                // Google Sceneform 1.15 to 1.17.1 way of loading a glTF file.
+                RenderableSource source = (RenderableSource) inputStreamCreator;
+                setSource(context, source.getUri());
+                this.sourceScale = source.getScale();
+                this.sourceRecenterMode = source.getRecenterMode();
+                return setIsFilamentGltf(true);
+            }
             this.sourceUri = null;
             this.inputStreamCreator = inputStreamCreator;
             this.context = context;
@@ -413,9 +421,18 @@ public abstract class Renderable {
             return getSelf();
         }
 
+        /**
+         * Not needed anymore: glTF is the only file format that Sceneform loads, so every file source
+         * is read as glTF.
+         */
         public B setIsFilamentGltf(boolean isFilamentGltf) {
             this.isFilamentAsset = isFilamentGltf;
             return getSelf();
+        }
+
+        private boolean isFilamentGltf() {
+            return isFilamentAsset
+                    || (definition == null && (sourceUri != null || inputStreamCreator != null));
         }
 
         /**
@@ -494,24 +511,10 @@ public abstract class Renderable {
                 return result;
             }
 
-            CompletableFuture<T> result = null;
-            if (isFilamentAsset) {
-                if (context != null) {
-                    result = loadRenderableFromFilamentGltf(context, renderable);
-                } else {
-                    throw new AssertionError("Gltf Renderable.Builder must have a valid context.");
-                }
-            } else if (isGltf) {
-                if (context != null) {
-                    result = loadRenderableFromGltf(context, renderable, this.materialsBytes);
-                } else {
-                    throw new AssertionError("Gltf Renderable.Builder must have a valid context.");
-                }
-            } else {
-                LoadRenderableFromSfbTask<T> loader =
-                        new LoadRenderableFromSfbTask<>(renderable, sourceUri);
-                result = loader.downloadAndProcessRenderable(inputStreamCreator);
+            if (context == null) {
+                throw new AssertionError("Gltf Renderable.Builder must have a valid context.");
             }
+            CompletableFuture<T> result = loadRenderableFromFilamentGltf(context, renderable);
 
             if (registryId != null) {
                 ResourceRegistry<T> registry = getRenderableRegistry();
@@ -556,16 +559,11 @@ public abstract class Renderable {
             return getSelf();
         }
 
-        private CompletableFuture<T> loadRenderableFromGltf(
-                @NonNull Context context, T renderable, @Nullable byte[] materialsBytes) {
-            return null;
-        }
-
         private CompletableFuture<T> loadRenderableFromFilamentGltf(
                 @NonNull Context context, T renderable) {
             LoadRenderableFromFilamentGltfTask<T> loader =
                     new LoadRenderableFromFilamentGltfTask<>(
-                            renderable, context, Preconditions.checkNotNull(sourceUri), uriResolver);
+                            renderable, context, sourceUri, uriResolver);
             return loader.downloadAndProcessRenderable(Preconditions.checkNotNull(inputStreamCreator));
         }
 
