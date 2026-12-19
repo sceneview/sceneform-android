@@ -33,7 +33,21 @@ public class Texture {
     /** Texture contains a normal map */
     NORMAL_MAP,
     /** Texture contains arbitrary data */
-    DATA
+    DATA;
+
+    /**
+     * Google Sceneform 1.15 to 1.17.1 name of {@link #COLOR_MAP}.
+     *
+     * @deprecated Use {@link #COLOR_MAP}.
+     */
+    @Deprecated public static final Usage COLOR = COLOR_MAP;
+
+    /**
+     * Google Sceneform 1.15 to 1.17.1 name of {@link #NORMAL_MAP}.
+     *
+     * @deprecated Use {@link #NORMAL_MAP}.
+     */
+    @Deprecated public static final Usage NORMAL = NORMAL_MAP;
   }
 
   // Set mipCount to the maximum number of levels, Filament will clamp it as required.

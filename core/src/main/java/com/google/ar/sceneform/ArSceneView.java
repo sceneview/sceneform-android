@@ -192,6 +192,46 @@ public class ArSceneView extends SceneView {
     }
 
     /**
+     * Google Sceneform 1.15 to 1.17.1 name of {@link #setSession(Session)}.
+     *
+     * <p>As in Google Sceneform, the call is ignored when a session is already set up.
+     *
+     * @deprecated Use {@link #setSession(Session)}.
+     */
+    @Deprecated
+    public void setupSession(Session session) {
+        if (this.session != null) {
+            Log.w(TAG, "The session has already been setup, cannot set it up again.");
+            return;
+        }
+        setSession(session);
+    }
+
+    /**
+     * Google Sceneform 1.15 to 1.17.1 switch for ARCore light estimation.
+     *
+     * @deprecated Use the light estimation config (<code>lightEstimationConfig</code> in Kotlin).
+     */
+    @Deprecated
+    public void setLightEstimationEnabled(boolean enable) {
+        if (enable != isLightEstimationEnabled()) {
+            ArSceneViewKt.setLightEstimationConfig(this,
+                    enable ? new LightEstimationConfig() : LightEstimationConfig.DISABLED);
+        }
+    }
+
+    /**
+     * Google Sceneform 1.15 to 1.17.1 switch for ARCore light estimation.
+     *
+     * @deprecated Use the light estimation config (<code>lightEstimationConfig</code> in Kotlin).
+     */
+    @Deprecated
+    public boolean isLightEstimationEnabled() {
+        return ArSceneViewKt.getLightEstimationConfig(this).getMode()
+                != Config.LightEstimationMode.DISABLED;
+    }
+
+    /**
      * The session config used by this View.
      */
     public Config getSessionConfig() {
@@ -218,6 +258,18 @@ public class ArSceneView extends SceneView {
             cameraStream.checkIfDepthIsEnabled(session, config);
         }
 
+        // Read the kind of light estimate that the session produces. The values of the other kind
+        // are all zero, which renders the models black.
+        Config.LightEstimationMode sessionLightMode = config.getLightEstimationMode();
+        Config.LightEstimationMode viewLightMode = ArSceneViewKt.getLightEstimationConfig(this).getMode();
+        if (sessionLightMode != Config.LightEstimationMode.DISABLED
+                && viewLightMode != Config.LightEstimationMode.DISABLED
+                && sessionLightMode != viewLightMode) {
+            ArSceneViewKt.setLightEstimationConfig(this,
+                    sessionLightMode == Config.LightEstimationMode.AMBIENT_INTENSITY
+                            ? LightEstimationConfig.AMBIENT_INTENSITY : new LightEstimationConfig());
+        }
+
         if (getPlaneRenderer() != null) {
             // Disable the rendering of detected planes if no PlaneFindingMode
             getPlaneRenderer().setEnabled(config.getPlaneFindingMode() != Config.PlaneFindingMode.DISABLED);
@@ -237,7 +289,7 @@ public class ArSceneView extends SceneView {
      * false if there where a CameraNotAvailableException
      */
     @Override
-    public void resume() throws Exception {
+    public void resume() throws CameraNotAvailableException {
         resumeSession();
         super.resume();
     }
@@ -563,6 +615,11 @@ public class ArSceneView extends SceneView {
         // Initialize Camera Stream
         cameraTextureId = GLHelper.createCameraTexture();
         cameraStream = new CameraStream(cameraTextureId, renderer);
+    }
+
+    /** Kotlin needs the getter for <code>cameraStreamRenderPriority = priority</code> to compile. */
+    public int getCameraStreamRenderPriority() {
+        return this.cameraStream.getRenderPriority();
     }
 
     public void setCameraStreamRenderPriority(@IntRange(from = 0L, to = 7L) int priority) {

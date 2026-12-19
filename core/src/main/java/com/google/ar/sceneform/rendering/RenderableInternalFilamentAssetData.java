@@ -10,6 +10,7 @@ import com.google.android.filament.IndexBuffer;
 import com.google.android.filament.VertexBuffer;
 import com.google.android.filament.gltfio.ResourceLoader;
 import com.google.android.filament.gltfio.UbershaderProvider;
+import com.google.ar.sceneform.assets.RenderableSource;
 import com.google.ar.sceneform.math.Vector3;
 import com.google.ar.sceneform.rendering.RenderableInternalData.MeshData;
 
@@ -23,6 +24,23 @@ import java.util.function.Function;
 /** Represents the data used by a {@link Renderable} for rendering natively loaded glTF data. */
 @SuppressWarnings("AndroidJdkLibsChecker")
 public class RenderableInternalFilamentAssetData implements IRenderableInternalData {
+
+  /** Applied once the bounding box of the asset is known. */
+  RenderableSource.RecenterMode recenterMode = RenderableSource.RecenterMode.NONE;
+  private float transformScale = 1.0f;
+  private final Vector3 transformOffset = Vector3.zero();
+
+  /** The scaled translation that moves the origin where {@link #recenterMode} asks for it. */
+  Vector3 getRecenterOffset(float[] center, float[] halfExtent) {
+    switch (recenterMode) {
+      case CENTER:
+        return new Vector3(-center[0], -center[1], -center[2]).scaled(transformScale);
+      case ROOT:
+        return new Vector3(-center[0], halfExtent[1] - center[1], -center[2]).scaled(transformScale);
+      default:
+        return Vector3.zero();
+    }
+  }
 
   Context context;
   Buffer gltfByteBuffer;
@@ -67,24 +85,22 @@ public class RenderableInternalFilamentAssetData implements IRenderableInternalD
 
   @Override
   public void setTransformScale(float scale) {
-    // Not Implemented
+    transformScale = scale;
   }
 
   @Override
   public float getTransformScale() {
-    // Not Implemented
-    return 1.0f;
+    return transformScale;
   }
 
   @Override
   public void setTransformOffset(Vector3 offset) {
-    // Not Implemented
+    transformOffset.set(offset);
   }
 
   @Override
   public Vector3 getTransformOffset() {
-    // Not Implemented
-    return Vector3.zero();
+    return new Vector3(transformOffset);
   }
 
   @Override
