@@ -1,29 +1,65 @@
 name: Build Check
 
+# Field test branch only (never merged): runs the 1.24.0 upgrade advice on apps we did not write.
+# Untrusted code: GitHub-hosted runners only, no permissions, no secrets, no cache.
+# The log carries no app name; logs and captures are encrypted to a key that only the maintainer holds.
 on:
-  push:
-    branches: [ master ]
-  pull_request:
-    branches: [ master ]
   workflow_dispatch:
+    inputs:
+      payload:
+        description: Opaque app list
+        required: true
+      indices:
+        description: JSON list of entries to run
+        required: true
+      version:
+        description: Sceneform version under test
+        default: '1.24.0'
+      emulator:
+        description: Start the apps on a 16 KB emulator
+        default: 'true'
+
+permissions: {}
 
 jobs:
-  build:
-    name: Debug build
+  field:
+    name: App ${{ matrix.i }}
     runs-on: ubuntu-latest
-
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 15
+      matrix:
+        i: ${{ fromJSON(inputs.indices) }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
         with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
-
-      - name: Build library
-        run: ./gradlew assembleDebug --stacktrace
+          persist-credentials: false
+          sparse-checkout: tools/field-16kb
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/share/swift /usr/local/lib/android/sdk/ndk & sleep 1
+      - name: Build before and after the advice
+        env:
+          FIELD_VERSION: ${{ inputs.version }}
+        run: cp -r tools/field-16kb /tmp/field && python3 -I /tmp/field/field.py ${{ matrix.i }}
+      - name: Start on a 16 KB emulator
+        if: inputs.emulator == 'true'
+        timeout-minutes: 25
+        run: bash /tmp/field/emulator.sh /tmp/field-out
+      - name: Encrypt the results
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -f /tmp/field-out/*.apk
+          tar -C /tmp -czf /tmp/r.tgz field-out
+          openssl rand -hex 32 > /tmp/k
+          mkdir -p /tmp/enc
+          openssl enc -aes-256-cbc -pbkdf2 -pass file:/tmp/k -in /tmp/r.tgz -out /tmp/enc/r.enc
+          openssl pkeyutl -encrypt -pubin -inkey /tmp/field/results.pub.pem -in /tmp/k -out /tmp/enc/k.enc
+          rm -f /tmp/k
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r-${{ matrix.i }}
+          path: /tmp/enc
+          retention-days: 5
