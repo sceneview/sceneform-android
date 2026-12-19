@@ -14,7 +14,7 @@ sudo chmod 666 /dev/kvm
 IMG="system-images;android-$API;google_apis_ps16k;x86_64"
 { yes | sdkmanager --install emulator platform-tools "$IMG"; echo no | avdmanager create avd -f -n ps16k -k "$IMG" -d pixel_6; } > "$OUT/sdk.log" 2>&1
 [ -f "$ANDROID_AVD_HOME/ps16k.ini" ] || { echo "no AVD: $(tail -c 300 "$OUT/sdk.log")"; exit 0; }
-(cd "$ANDROID_HOME/emulator" && nohup ./emulator -avd ps16k -no-window -gpu swiftshader_indirect -camera-back virtualscene -camera-front emulated -no-snapshot -noaudio -no-boot-anim -memory 4096 > "$OUT/emulator.log" 2>&1 &)
+(cd "$ANDROID_HOME/emulator" && nohup ./emulator -avd ps16k -no-window -gpu swangle_indirect -camera-back virtualscene -camera-front emulated -no-snapshot -noaudio -no-boot-anim -memory 4096 > "$OUT/emulator.log" 2>&1 &)
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "emulator did not boot"; exit 0; }
 adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
 echo "emulator: api=$(adb shell getprop ro.build.version.sdk | tr -d '\r') page_size=$(adb shell getconf PAGE_SIZE | tr -d '\r')"
