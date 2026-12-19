@@ -231,9 +231,13 @@ def convert(path):
         shared["TEXCOORD_0"] = glb.accessor([(u, 1 - v) for u, v in column(TEXCOORD)], "VEC2")
 
     materials = bundle.tables(8)
-    if COLOR in layout and any(parameters(m)[0].get("vertex_color_enabled") == [1] for m in materials):
+    tinted = [parameters(m)[0].get("vertex_color_enabled") == [1] for m in materials]
+    colored = shared
+    if COLOR in layout and any(tinted):
+        # glTF always applies vertex colors: give them only to the materials that use them.
         top = 255 if layout[COLOR][1] == "BBBB" else 1
-        shared["COLOR_0"] = glb.accessor([[c / top for c in color] for color in column(COLOR)], "VEC4")
+        colors = glb.accessor([[c / top for c in color] for color in column(COLOR)], "VEC4")
+        colored = {**shared, "COLOR_0": colors}
 
     textures = {}
     for sampler in bundle.tables(14):
@@ -258,6 +262,7 @@ def convert(path):
         primitive = {"attributes": shared, "indices": glb.indices(data[start + begin * width:start + end * width], fmt, end - begin)}
         if i < len(materials):
             primitive["material"] = i
+            primitive["attributes"] = colored if tinted[i] else shared
         glb.json["meshes"][0]["primitives"].append(primitive)
 
     transform = bundle.table(22)

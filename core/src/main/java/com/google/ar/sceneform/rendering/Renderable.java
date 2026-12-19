@@ -377,7 +377,11 @@ public abstract class Renderable {
             if (inputStreamCreator instanceof RenderableSource) {
                 // Google Sceneform 1.15 to 1.17.1 way of loading a glTF file.
                 RenderableSource source = (RenderableSource) inputStreamCreator;
+                // Only an id set by the app shares the loaded model, as in Google Sceneform. The Uri
+                // cannot be the id: the same file may be loaded at another scale or origin.
+                Object appRegistryId = this.registryId;
                 setSource(context, source.getUri());
+                this.registryId = appRegistryId;
                 this.sourceScale = source.getScale();
                 this.sourceRecenterMode = source.getRecenterMode();
                 return setIsFilamentGltf(true);
