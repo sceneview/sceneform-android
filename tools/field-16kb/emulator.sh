@@ -3,6 +3,8 @@
 # usage: emulator.sh <out dir>   (reads report.json written by field.py)
 OUT="$1"; API="${FIELD_API:-35}"
 export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+# avdmanager follows XDG_CONFIG_HOME on the hosted image, the emulator does not.
+export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
 # The published version when the advice built, the candidate otherwise.
@@ -11,7 +13,7 @@ read -r BEFORE AFTER < <(python3 -I -c 'import json,sys; r=json.load(open(sys.ar
 sudo chmod 666 /dev/kvm
 IMG="system-images;android-$API;google_apis_ps16k;x86_64"
 { yes | sdkmanager --install emulator platform-tools "$IMG"; echo no | avdmanager create avd -f -n ps16k -k "$IMG" -d pixel_6; } > "$OUT/sdk.log" 2>&1
-echo "hw.ramSize=4096" >> ~/.android/avd/ps16k.avd/config.ini
+[ -f "$ANDROID_AVD_HOME/ps16k.ini" ] || { echo "no AVD: $(tail -c 300 "$OUT/sdk.log")"; exit 0; }
 (cd "$ANDROID_HOME/emulator" && nohup ./emulator -avd ps16k -no-window -gpu swiftshader_indirect -camera-back virtualscene -camera-front emulated -no-snapshot -noaudio -no-boot-anim -memory 4096 > "$OUT/emulator.log" 2>&1 &)
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "emulator did not boot"; exit 0; }
 adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
