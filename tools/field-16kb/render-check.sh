@@ -1,7 +1,7 @@
 #!/bin/bash
 # usage: render-check.sh <system image> <gpu mode> <out dir> <activity>=<apk> ...
 set -u
-IMG="$1"; GPU="$2"; OUT="$3"; shift 3
+IMG="$1"; GPU="$2"; mkdir -p "$3"; OUT="$(cd "$3" && pwd)"; shift 3
 export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}" ANDROID_AVD_HOME="$HOME/.android/avd"
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
 mkdir -p "$OUT" "$ANDROID_AVD_HOME"; sudo chmod 666 /dev/kvm

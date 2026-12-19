@@ -60,3 +60,26 @@ jobs:
           name: render-16kb-${{ matrix.gpu }}
           path: out
           retention-days: 7
+  ar:
+    name: AR session made by the app
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/field-16kb
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: apks
+      - run: bash tools/field-16kb/render-check.sh "system-images;android-30;google_apis;x86_64" guest out ArActivity=apks/published.apk ArActivity=apks/candidate.apk RenderActivity=apks/candidate.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ar-session
+          path: out
+          retention-days: 7
