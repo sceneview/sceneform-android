@@ -18,7 +18,7 @@ IMG="system-images;android-$API;google_apis_ps16k;x86_64"
 timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { echo "emulator did not boot"; exit 0; }
 adb root > /dev/null 2>&1; sleep 4; adb wait-for-device
 echo "emulator: api=$(adb shell getprop ro.build.version.sdk | tr -d '\r') page_size=$(adb shell getconf PAGE_SIZE | tr -d '\r')"
-curl -fsSL --retry 3 -o /tmp/arcore.apk https://github.com/google-ar/arcore-android-sdk/releases/download/v1.58.0/Google_Play_Services_for_AR_1.58.0_x86_for_emulator.apk && adb install -r -g /tmp/arcore.apk > "$OUT/arcore-install.txt" 2>&1
+curl -fsSL --retry 3 -o /tmp/arcore.apk https://github.com/google-ar/arcore-android-sdk/releases/download/1.58.0/Google_Play_Services_for_AR_1.58.0_x86_for_emulator.apk && adb install -r -g /tmp/arcore.apk > "$OUT/arcore-install.txt" 2>&1
 adb shell settings put global window_animation_scale 0; adb shell input keyevent 82
 try() { # label apk
   local L="$1" A="$2" P ACT n=0
