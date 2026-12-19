@@ -172,10 +172,18 @@ def edit_google_dep(p, s):
             out.append(line)
         return "".join(out)
     s = drop_calls(s, "sceneform.asset")
-    kts, done, out = p.endswith(".kts"), False, []
+    done, out, comment, depth = False, [], False, 0
     for line in s.splitlines(keepends=True):
+        if depth:                       # inside the closure of a dependency that was just removed
+            depth += line.count("{") - line.count("}")
+            continue
         code = line.split("//")[0]
-        if re.search(r"com\.google\.ar\.sceneform", code):
+        was = comment
+        if "/*" in code and "*/" not in code.split("/*", 1)[1]:
+            comment = True
+        elif "*/" in code:
+            comment = False
+        if not was and "/*" not in code and re.search(r"com\.google\.ar\.sceneform", code):
             if re.search(r"plugin", code):
                 continue
             if re.search(r"(implementation|api|compile)\b", code):
@@ -183,6 +191,7 @@ def edit_google_dep(p, s):
                     ind = re.match(r"\s*", line).group(0)
                     out.append(f'{ind}implementation("com.gorisse.thomas.sceneform:sceneform:{VERSION}")\n')
                     done = True
+                depth = max(0, line.count("{") - line.count("}"))
                 continue
         out.append(line)
     return "".join(out)
