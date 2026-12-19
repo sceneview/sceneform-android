@@ -108,7 +108,10 @@ calls that most of these apps make, such as `RenderableSource`, `setupSession` a
 - Remove the Sceneform Gradle plugin: the `com.google.ar.sceneform:plugin` classpath, the
   `apply plugin: 'com.google.ar.sceneform.plugin'` line and the `sceneform.asset(...)` blocks.
 - Convert `.sfb` and `.sfa` models to `.glb`, from the original `.obj`, `.fbx` or `.gltf` file.
-  Sceneform does not read `.sfb` files anymore.
+  Sceneform does not read `.sfb` files anymore. Lost the original? [`tools/sfb2glb.py`](tools/sfb2glb.py)
+  reads the `.sfb` file itself: `python3 sfb2glb.py model.sfb` writes `model.glb`, without the
+  animations.
+  Then change the file names in your code. A model in `res/raw` keeps its name: `R.raw.model`.
 - Follow the list above for `compileSdk`, the Android Gradle Plugin, the JDK and Kotlin.
 - Not available: `SkeletonNode`, `LightProbe`, `Scene.getSunlight()` and `ModelAnimator` with
   `AnimationData`. Use `renderableInstance.animate(true).start()` to play the animations of a
