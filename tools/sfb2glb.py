@@ -6,8 +6,8 @@ Usage:  python3 sfb2glb.py model.sfb [other.sfb ...]
 Writes model.glb next to model.sfb. No dependency, Python 3.8 or newer.
 
 Converted: geometry, normals, texture coordinates, the model scale and offset, and the materials
-(colors, metallic, roughness, opacity, and the textures stored as PNG or JPEG).
-Not converted, with a warning: animations, skeletons, and custom materials.
+(colors, metallic, roughness, opacity, unlit, and the textures stored as PNG or JPEG).
+Not converted, with a warning: animations, skeletons, and what a custom material computes itself.
 When you still have the original .obj, .fbx or .gltf file, convert that file instead.
 """
 import json
@@ -19,6 +19,9 @@ FORMATS = {1: "f", 2: "ff", 3: "fff", 4: "ffff", 5: "HH", 6: "HHHH", 7: "BBBB"} 
 POSITION, COLOR, TEXCOORD, ORIENTATION = 1, 2, 3, 6  # vertex usages
 VALUES = {2: "f", 3: "fff", 4: "ffff", 6: "ff", 7: "B", 11: "i"}  # material parameter types
 SAMPLER = 5
+# The materials that Sceneform gives to a model. Any other name is a material written by the app's authors.
+STOCK = {"OBJ Material", "FBX Material", "Gltf 2 Metallic-Roughness Material"}
+UNLIT, TRANSPARENT, MASKED, FADE = 0, 1, 3, 4  # Filament enums: one shading model, three blending modes
 
 
 class Table:
@@ -124,8 +127,21 @@ def parameters(material):
     return values, samplers
 
 
-def convert_material(glb, material, textures, warn):
+def compiled(bundle, material):
+    """Returns the name, the shading model and the blending mode of the compiled Filament material."""
+    start, size = bundle.tables(10)[material.value(6, "B")].vector(4)
+    data, chunks, i = bundle.data[start:start + size], {}, 0
+    while i + 12 <= size:
+        length = struct.unpack_from("<I", data, i + 8)[0]
+        chunks.setdefault(data[i:i + 8][::-1], data[i + 12:i + 12 + length])
+        i += 12 + length
+    name = chunks.get(b"MAT_NAME", b"").rstrip(b"\0").decode("utf-8", "replace")
+    return name, chunks.get(b"MAT_SHAD", b"\1")[0], chunks.get(b"MAT_BLEN", b"\0")[0]
+
+
+def convert_material(glb, bundle, material, textures, warn):
     values, samplers = parameters(material)
+    source, shading, blending = compiled(bundle, material)
     known = {"baseColor", "baseColorMap", "diffuseColor", "metallicRoughness", "normal", "normalMap",
              "occlusion", "emissive"}
 
@@ -158,8 +174,15 @@ def convert_material(glb, material, textures, warn):
     emissive = number("emissiveFactor", "emissive")
     if emissive and len(emissive) >= 3 and any(emissive[:3]):
         result["emissiveFactor"] = [min(1.0, max(0.0, c)) for c in emissive[:3]]
-    if pbr["baseColorFactor"][3] < 1:
+    if blending == MASKED:
+        result["alphaMode"] = "MASK"
+    elif blending in (TRANSPARENT, FADE):
         result["alphaMode"] = "BLEND"
+    if shading == UNLIT:
+        result["extensions"] = {"KHR_materials_unlit": {}}
+        glb.json["extensionsUsed"] = ["KHR_materials_unlit"]
+    if source not in STOCK:
+        warn(f"material '{result['name']}' is a custom one ('{source}'): only its colors and textures are converted")
     for name in sorted(n for n in set(samplers) - known if not samplers[n].startswith("%")):
         warn(f"material '{result['name']}': texture '{name}' is not converted")
     return result
@@ -223,7 +246,7 @@ def convert(path):
         elif size:
             warn(f"texture '{name}' is neither PNG nor JPEG, it is not converted")
     for material in materials:
-        glb.json["materials"].append(convert_material(glb, material, textures, warn))
+        glb.json["materials"].append(convert_material(glb, bundle, material, textures, warn))
 
     fmt, (start, count) = ("I", mesh.vector(8)) if mesh.vector(8)[1] else ("H", mesh.vector(6))
     width = struct.calcsize(fmt)
