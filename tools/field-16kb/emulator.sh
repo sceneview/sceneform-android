@@ -35,7 +35,7 @@ for l in t:
         if n and not re.search(r"^(com\.google\.android|androidx\.|com\.google\.ar|com\.google\.firebase|com\.facebook)",n.group(1)): print(n.group(1)); cur=None
 PY
   # Launcher first, then every other activity of the app: most AR screens sit behind a menu or a login.
-  { echo LAUNCHER; head -14 "$OUT/$L.activities.txt"; } | while read -r ACT; do
+  { echo LAUNCHER; head -6 "$OUT/$L.activities.txt"; } | while read -r ACT; do
     n=$((n+1)); adb logcat -c < /dev/null; adb shell am force-stop "$P" < /dev/null
     if [ "$ACT" = LAUNCHER ]; then adb shell monkey -p "$P" -c android.intent.category.LAUNCHER 1 < /dev/null > /dev/null 2>&1
     else adb shell am start -n "$P/$ACT" < /dev/null > "$OUT/$L.$n.start.txt" 2>&1; fi

@@ -538,7 +538,8 @@ def main():
     dep = edit_fork_dep if app["kind"] == "fork" else edit_google_dep
     rep["edits"]["S1"] = subst(root, dep) + subst(root, add_maven_central)
     cur = stage(build(root, "S1", mods, True, bundle=True))
-    if cur["rc"]:
+    toolchain = set(cur.get("errors", {})) - {"javac-errors", "kotlin-errors", "sceneform-source-errors"}
+    if cur["rc"] and (toolchain or not cur.get("errors")):
         e = subst(root, bump_sdk(34)) + subst(root, java17)
         k = detect(root)["kotlin"]
         ek = subst(root, kotlin19)
